@@ -65,6 +65,37 @@ function update() {
 const toggle = document.querySelector('#auto');
 const controls = document.querySelector('#scroll-controls');
 const speed = document.querySelector('#speed');
+const options = document.querySelector('#scroll-options');
+const reopen = document.querySelector('#reopen');
+let collapseTimer;
+function scheduleCollapse() {
+  clearTimeout(collapseTimer);
+  if (options.hidden) return;
+  collapseTimer = setTimeout(() => {
+    if (window.CSS?.supports('selector(select:open)') && speed.matches(':open')) {
+      scheduleCollapse();
+      return;
+    }
+    const moveFocus = options.contains(document.activeElement);
+    options.hidden = true;
+    reopen.hidden = false;
+    reopen.setAttribute('aria-expanded', 'false');
+    controls.classList.add('collapsed');
+    if (moveFocus) reopen.focus({preventScroll: true});
+  }, 5000);
+}
+reopen.onclick = () => {
+  options.hidden = false;
+  reopen.hidden = true;
+  reopen.setAttribute('aria-expanded', 'true');
+  controls.classList.remove('collapsed');
+  toggle.focus({preventScroll: true});
+  scheduleCollapse();
+};
+for (const event of ['pointerdown', 'keydown', 'focusin', 'click', 'change']) {
+  controls.addEventListener(event, scheduleCollapse);
+}
+scheduleCollapse();
 let frame = 0;
 function stopScroll() {
   cancelAnimationFrame(frame);

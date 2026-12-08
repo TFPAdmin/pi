@@ -1,15 +1,20 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#252139"><title>The Pi Scroll · An endless walk through π</title><link rel="stylesheet" href="style.css?v=4"><script defer src="app.js?v=4"></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#252139"><title>The Pi Scroll · An endless walk through π</title><link rel="stylesheet" href="style.css?v=5"><script defer src="app.js?v=5"></script></head>
 <body><header><div class="bar"><a class="brand" href="#top"><b>π</b> The Pi Scroll</a><span>Decimal place <strong id="position">0</strong></span></div></header>
 <main id="top"><section class="hero"><div class="heroInner"><div><h1>Down the<br><em>π hole.</em></h1><p>A number with no last digit.<br>How far will you scroll?</p><a class="jump" href="#stream">Explore the digits ↓</a></div><div class="orbit" aria-hidden="true"><i></i><b>π</b><span>3.14159</span></div></div></section>
 <section id="stream" aria-label="Digits of pi"><h2>It starts with <em>3.</em></h2><div id="rows"></div><div id="sentinel" role="status">Finding more digits…</div><noscript>Enable JavaScript to explore the digits.</noscript></section></main>
 <div id="scroll-controls" role="group" aria-label="Auto-scroll controls">
+<button id="reopen" type="button" aria-label="Show auto-scroll controls" aria-controls="scroll-options" aria-expanded="false" hidden>↓</button>
+<div id="scroll-options">
 <label for="speed">Speed</label>
 <select id="speed">
   <option value="0.25">0.25×</option>
-  <option value="0.5">0.5×</option>
-  <option value="1" selected>1×</option>
-  <option value="2">2×</option>
-  <option value="4">4×</option>
+  <option value="0.50">0.50×</option>
+  <option value="1.0" selected>1.0×</option>
+  <option value="2.0">2.0×</option>
+  <option value="5.0">5.0×</option>
+  <option value="10.0">10.0×</option>
+  <option value="20.0">20.0×</option>
+  <option value="50.0">50.0×</option>
 </select>
-<button id="auto" type="button" aria-pressed="false">Auto-scroll ↓</button></div></body></html>
+<button id="auto" type="button" aria-pressed="false">Auto-scroll ↓</button></div></div></body></html>
