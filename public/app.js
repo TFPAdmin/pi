@@ -63,6 +63,8 @@ function update() {
   schedule();
 }
 const toggle = document.querySelector('#auto');
+const controls = document.querySelector('#scroll-controls');
+const speed = document.querySelector('#speed');
 let frame = 0;
 function stopScroll() {
   cancelAnimationFrame(frame);
@@ -76,7 +78,7 @@ toggle.onclick = () => {
   toggle.setAttribute('aria-pressed', 'true');
   let last = performance.now(), remainder = 0;
   function advance(now) {
-    remainder += Math.min(100, now - last) * 0.06;
+    remainder += Math.min(100, now - last) * 0.06 * Number(speed.value);
     last = now;
     const pixels = Math.floor(remainder);
     remainder -= pixels;
@@ -86,7 +88,7 @@ toggle.onclick = () => {
   frame = requestAnimationFrame(advance);
 };
 for (const event of ['touchstart', 'wheel', 'pointerdown', 'keydown']) {
-  addEventListener(event, e => { if (!toggle.contains(e.target)) stopScroll(); }, {passive:true});
+  addEventListener(event, e => { if (!controls.contains(e.target)) stopScroll(); }, {passive:true});
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopScroll(); });
 function failed() {
