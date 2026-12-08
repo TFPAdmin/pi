@@ -6,3 +6,8 @@
 #scroll-controls[open] #reopen { position: absolute; right: 0; top: 50%; transform: translateY(-50%) rotate(180deg); }
 #reopen::-webkit-details-marker { display: none; }
 #reopen { display: grid; place-items: center; list-style: none; touch-action: manipulation; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--gold); color: var(--ink); font: bold 22px system-ui; cursor: pointer; }
+
+#speeds:not([hidden]) { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; position: absolute; bottom: calc(100% + 6px); right: 0; padding: 6px; border: 1px solid var(--ink); border-radius: 12px; background: var(--paper); }
+#speeds button { min-width: 52px; min-height: 44px; font: 600 14px system-ui; border: 0; border-radius: 8px; background: transparent; color: var(--ink); }
+#speeds button[aria-pressed=true] { background: var(--gold); }
+#scroll-controls button { touch-action: manipulation; }

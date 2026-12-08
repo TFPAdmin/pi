@@ -67,28 +67,51 @@ const controls = document.querySelector('#scroll-controls');
 const speed = document.querySelector('#speed');
 const options = document.querySelector('#scroll-options');
 const reopen = document.querySelector('#reopen');
+const speeds = document.querySelector('#speeds');
+let rate = 1;
+function showSpeeds(open) {
+  speeds.hidden = !open;
+  speed.setAttribute('aria-expanded', String(open));
+  scheduleCollapse();
+}
 let collapseTimer;
 function scheduleCollapse() {
   clearTimeout(collapseTimer);
-  if (!controls.open) return;
+  if (!controls.open || !speeds.hidden) return;
   collapseTimer = setTimeout(() => {
-    if (window.CSS?.supports('selector(select:open)') && speed.matches(':open')) {
-      scheduleCollapse();
-      return;
-    }
     const moveFocus = options.contains(document.activeElement);
     controls.open = false;
     if (moveFocus) reopen.focus({preventScroll: true});
   }, 5000);
 }
-controls.addEventListener('toggle', scheduleCollapse);
+controls.addEventListener('toggle', () => {
+  if (!controls.open) showSpeeds(false);
+  scheduleCollapse();
+});
+speed.onclick = () => showSpeeds(speeds.hidden);
+speeds.onclick = event => {
+  const choice = event.target.closest('button[data-rate]');
+  if (!choice) return;
+  rate = Number(choice.dataset.rate);
+  speed.textContent = 'Speed ' + choice.textContent;
+  for (const button of speeds.children) button.setAttribute('aria-pressed', String(button === choice));
+  showSpeeds(false);
+  speed.focus({preventScroll:true});
+};
+controls.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !speeds.hidden) {
+    showSpeeds(false);
+    speed.focus({preventScroll:true});
+  }
+});
 // A moving page can suppress the click synthesized after a touch.
-reopen.addEventListener('touchend', event => {
+controls.addEventListener('touchend', event => {
   if (event.changedTouches.length !== 1 || event.touches.length) return;
   const touch = event.changedTouches[0];
-  if (document.elementFromPoint(touch.clientX, touch.clientY) !== reopen) return;
+  const target = event.target.closest('button, summary');
+  if (!target || !target.contains(document.elementFromPoint(touch.clientX, touch.clientY))) return;
   event.preventDefault();
-  controls.open = !controls.open;
+  target.click();
 }, {passive: false});
 for (const event of ['pointerdown', 'keydown', 'focusin', 'click', 'change']) {
   controls.addEventListener(event, scheduleCollapse);
@@ -102,12 +125,13 @@ function stopScroll() {
   toggle.setAttribute('aria-pressed', 'false');
 }
 toggle.onclick = () => {
+  if (!speeds.hidden) showSpeeds(false);
   if (frame) return stopScroll();
   toggle.textContent = 'Pause scroll';
   toggle.setAttribute('aria-pressed', 'true');
   let last = performance.now(), remainder = 0;
   function advance(now) {
-    remainder += Math.min(100, now - last) * 0.06 * Number(speed.value);
+    if (speeds.hidden) remainder += Math.min(100, now - last) * 0.06 * rate;
     last = now;
     const pixels = Math.floor(remainder);
     remainder -= pixels;
@@ -117,7 +141,7 @@ toggle.onclick = () => {
   frame = requestAnimationFrame(advance);
 };
 for (const event of ['touchstart', 'wheel', 'pointerdown', 'keydown']) {
-  addEventListener(event, e => { if (!controls.contains(e.target)) stopScroll(); }, {passive:true});
+  addEventListener(event, e => { if (!controls.contains(e.target)) { if (!speeds.hidden) showSpeeds(false); stopScroll(); } }, {passive:true});
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopScroll(); });
 function failed() {
