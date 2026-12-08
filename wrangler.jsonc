@@ -1,5 +1,6 @@
 {
   "name": "pi",
   "compatibility_date": "2026-12-08",
+  "build": { "command": "node scripts/prepare-digits.cjs" },
   "assets": { "directory": "./public" }
 }

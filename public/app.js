@@ -13,7 +13,7 @@ function pump() {
   scheduled = false;
   if (sentinel.getBoundingClientRect().top > innerHeight + 900) return;
   if (!pending.length) {
-    if (!loading) { loading = true; worker.postMessage('more'); }
+    if (!loading) { loading = true; worker.postMessage(shown); }
     return;
   }
   const fragment = document.createDocumentFragment();
@@ -62,16 +62,58 @@ function update() {
   else if (rows.getBoundingClientRect().top >= y) position.textContent = '0';
   schedule();
 }
+const toggle = document.querySelector('#auto');
+let frame = 0;
+function stopScroll() {
+  cancelAnimationFrame(frame);
+  frame = 0;
+  toggle.textContent = 'Auto-scroll ↓';
+  toggle.setAttribute('aria-pressed', 'false');
+}
+toggle.onclick = () => {
+  if (frame) return stopScroll();
+  toggle.textContent = 'Pause scroll';
+  toggle.setAttribute('aria-pressed', 'true');
+  let last = performance.now(), remainder = 0;
+  function advance(now) {
+    remainder += Math.min(100, now - last) * 0.06;
+    last = now;
+    const pixels = Math.floor(remainder);
+    remainder -= pixels;
+    if (pixels) window.scrollBy({top: pixels, behavior: 'instant'});
+    frame = requestAnimationFrame(advance);
+  }
+  frame = requestAnimationFrame(advance);
+};
+for (const event of ['touchstart', 'wheel', 'pointerdown', 'keydown']) {
+  addEventListener(event, e => { if (!toggle.contains(e.target)) stopScroll(); }, {passive:true});
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopScroll(); });
 function failed() {
   worker?.terminate();
   worker = null;
-  sentinel.textContent = 'Your browser stopped generating digits. Refresh to start again.';
+  loading = false;
+  stopScroll();
+  sentinel.textContent = 'More digits could not load. ';
+  const retry = document.createElement('button');
+  retry.textContent = 'Retry here';
+  retry.onclick = startWorker;
+  sentinel.append(retry);
 }
-try {
-  worker = new Worker('worker.js');
-  worker.onmessage = ({data}) => { pending += data; loading = false; schedule(); };
-  worker.onerror = failed;
-  schedule();
-} catch { failed(); }
+function startWorker() {
+  sentinel.textContent = 'Finding more digits…';
+  try {
+    worker = new Worker('worker.js?v=2');
+    worker.onmessage = ({data}) => {
+      if (!data) return failed();
+      pending += data;
+      loading = false;
+      schedule();
+    };
+    worker.onerror = failed;
+    schedule();
+  } catch { failed(); }
+}
+startWorker();
 addEventListener('scroll',update,{passive:true});
 addEventListener('resize',update);
