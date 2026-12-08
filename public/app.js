@@ -103,7 +103,7 @@ function failed() {
 function startWorker() {
   sentinel.textContent = 'Finding more digits…';
   try {
-    worker = new Worker('worker.js?v=2');
+    worker = new Worker('worker.js?v=3');
     worker.onmessage = ({data}) => {
       if (!data) return failed();
       pending += data;
