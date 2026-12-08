@@ -70,28 +70,26 @@ const reopen = document.querySelector('#reopen');
 let collapseTimer;
 function scheduleCollapse() {
   clearTimeout(collapseTimer);
-  if (options.hidden) return;
+  if (!controls.open) return;
   collapseTimer = setTimeout(() => {
     if (window.CSS?.supports('selector(select:open)') && speed.matches(':open')) {
       scheduleCollapse();
       return;
     }
     const moveFocus = options.contains(document.activeElement);
-    options.hidden = true;
-    reopen.hidden = false;
-    reopen.setAttribute('aria-expanded', 'false');
-    controls.classList.add('collapsed');
+    controls.open = false;
     if (moveFocus) reopen.focus({preventScroll: true});
   }, 5000);
 }
-reopen.onclick = () => {
-  options.hidden = false;
-  reopen.hidden = true;
-  reopen.setAttribute('aria-expanded', 'true');
-  controls.classList.remove('collapsed');
-  toggle.focus({preventScroll: true});
-  scheduleCollapse();
-};
+controls.addEventListener('toggle', scheduleCollapse);
+// A moving page can suppress the click synthesized after a touch.
+reopen.addEventListener('touchend', event => {
+  if (event.changedTouches.length !== 1 || event.touches.length) return;
+  const touch = event.changedTouches[0];
+  if (document.elementFromPoint(touch.clientX, touch.clientY) !== reopen) return;
+  event.preventDefault();
+  controls.open = !controls.open;
+}, {passive: false});
 for (const event of ['pointerdown', 'keydown', 'focusin', 'click', 'change']) {
   controls.addEventListener(event, scheduleCollapse);
 }
