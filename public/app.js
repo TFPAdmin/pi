@@ -9,6 +9,49 @@ const marks = new Map([
 ]);
 let pending = '', shown = 0, loading = false, scheduled = false;
 let worker;
+// Keep 2,000-digit sections as compact strings when they are far from view.
+const sectionSize = 2000;
+const sections = new WeakMap();
+let tail;
+function renderRow(section, start, digits) {
+  const end = start + digits.length;
+  let row = section.lastElementChild;
+  if (!row || row.id !== 'r'+start) {
+    row = document.createElement('div');
+    row.className = 'row';
+    row.id = 'r'+start;
+    row.innerHTML = '<span class="range"></span><p class="numbers"></p>';
+    section.append(row);
+  }
+  row.firstElementChild.textContent = (start+1).toLocaleString()+' – '+end.toLocaleString();
+  row.lastElementChild.replaceChildren(...digits.match(/.{1,5}/g).map(group => {
+    const span = document.createElement('span');
+    span.textContent = group;
+    return span;
+  }));
+  if (marks.has(end) || end % 5000 === 0) {
+    const note = document.createElement('aside');
+    note.className = 'milestone';
+    const label = document.createElement('small');
+    label.textContent = 'DIGIT '+end.toLocaleString();
+    note.append(label, marks.get(end) || 'Another 5,000 in the rearview.');
+    section.append(note);
+  }
+}
+const nearby = new IntersectionObserver(entries => {
+  for (const {target, isIntersecting} of entries) {
+    const {start, digits} = sections.get(target);
+    if (isIntersecting && !target.firstChild) {
+      for (let i = 0; i < digits.length; i += 50) {
+        renderRow(target, start+i, digits.slice(i,i+50));
+      }
+      target.style.height = '';
+    } else if (!isIntersecting && target.firstChild && digits.length === sectionSize) {
+      target.style.height = target.getBoundingClientRect().height+'px';
+      target.replaceChildren();
+    }
+  }
+}, {rootMargin: '2000px'});
 function pump() {
   scheduled = false;
   if (sentinel.getBoundingClientRect().top > innerHeight + 900) return;
@@ -16,40 +59,22 @@ function pump() {
     if (!loading) { loading = true; worker.postMessage(shown); }
     return;
   }
-  const fragment = document.createDocumentFragment();
   for (let i = 0; i < 8 && pending.length; i++) {
-    // Keep rows aligned across independently calculated batches.
-    const take = Math.min(50 - shown % 50, pending.length);
-    const chunk = pending.slice(0,take);
-    pending = pending.slice(take);
+    if (shown % sectionSize === 0) {
+      tail = document.createElement('div');
+      tail.className = 'digit-section';
+      sections.set(tail, {start: shown, digits: ''});
+      rows.append(tail);
+      nearby.observe(tail);
+    }
+    const data = sections.get(tail);
     const start = shown - shown % 50;
-    let row = document.getElementById('r'+start) || fragment.querySelector('#r'+start);
-    if (!row) {
-      row = document.createElement('div');
-      row.className = 'row';
-      row.id = 'r'+start;
-      row.innerHTML = '<span class="range"></span><p class="numbers"></p>';
-      fragment.append(row);
-    }
-    const numbers = row.lastElementChild;
-    const digits = numbers.textContent + chunk;
-    numbers.replaceChildren(...digits.match(/.{1,5}/g).map(group => {
-      const span = document.createElement('span');
-      span.textContent = group;
-      return span;
-    }));
+    const take = Math.min(50 - shown % 50, pending.length);
+    data.digits += pending.slice(0,take);
+    pending = pending.slice(take);
     shown += take;
-    row.firstElementChild.textContent = (start+1).toLocaleString()+' – '+shown.toLocaleString();
-    if (marks.has(shown) || shown % 5000 === 0) {
-      const note = document.createElement('aside');
-      note.className = 'milestone';
-      const label = document.createElement('small');
-      label.textContent = 'DIGIT '+shown.toLocaleString();
-      note.append(label, marks.get(shown) || 'Another 5,000 in the rearview.');
-      fragment.append(note);
-    }
+    renderRow(tail, start, data.digits.slice(start-data.start));
   }
-  rows.append(fragment);
   schedule();
 }
 function schedule() {
@@ -130,12 +155,17 @@ toggle.onclick = () => {
   toggle.textContent = 'Pause scroll';
   toggle.setAttribute('aria-pressed', 'true');
   let last = performance.now(), remainder = 0;
+  let reached = window.scrollY;
   function advance(now) {
     if (speeds.hidden) remainder += Math.min(100, now - last) * 0.06 * rate;
     last = now;
     const pixels = Math.floor(remainder);
     remainder -= pixels;
-    if (pixels) window.scrollBy({top: pixels, behavior: 'instant'});
+    if (pixels) {
+      // Recover the last reached offset if a layout or focus change resets the viewport.
+      window.scrollTo({top: Math.max(reached, window.scrollY) + pixels, behavior: 'instant'});
+      reached = window.scrollY;
+    }
     frame = requestAnimationFrame(advance);
   }
   frame = requestAnimationFrame(advance);
